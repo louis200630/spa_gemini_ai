@@ -122,16 +122,21 @@
       ctx.fillStyle = '#f2f6f5';
       ctx.fill();
       const image = images.get(item.image);
-      if (image) {
-        const zoom = Math.min(
-          (PHOTO_SIZE - 12) / image.naturalWidth,
-          (PHOTO_SIZE - 12) / image.naturalHeight
+      if (image && image.naturalWidth > 0 && image.naturalHeight > 0) {
+        // Match CSS object-fit: cover with centered cropping and rounded clipping.
+        const zoom = Math.max(
+          PHOTO_SIZE / image.naturalWidth,
+          PHOTO_SIZE / image.naturalHeight
         );
         const w = image.naturalWidth * zoom;
         const h = image.naturalHeight * zoom;
+        ctx.save();
+        roundRect(ctx, imageX, imageY, PHOTO_SIZE, PHOTO_SIZE, 12);
+        ctx.clip();
         ctx.drawImage(image,
           imageX + (PHOTO_SIZE - w) / 2,
           imageY + (PHOTO_SIZE - h) / 2, w, h);
+        ctx.restore();
       } else {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#91a3a7';
