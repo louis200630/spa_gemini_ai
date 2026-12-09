@@ -235,7 +235,7 @@ restorePack = async function (file) {
     if (meta[p.id]?.approved && images[p.id]) cloudEditedIds.delete(p.id);
   }
   render();
-  msg('舊 ZIP 已還原；可使用「同步舊圖片」將核准照片一次搬到雲端。');
+  msg('舊 ZIP 已還原；尚未同步的圖片可重新核對並核准，上傳至雲端。');
 };
 
 const backupExport = exportPack;
@@ -249,34 +249,12 @@ $('exportBtn').onclick = async function () {
   }
 };
 
-const syncOldButton = document.createElement('button');
-syncOldButton.className = 'btn';
-syncOldButton.type = 'button';
-syncOldButton.textContent = '首次同步舊圖片';
-$('batchBtn').before(syncOldButton);
-syncOldButton.onclick = async function () {
-  const pending = PRODUCTS.filter(p =>
-    images[p.id] && meta[p.id]?.approved && !cloudApprovedIds.has(p.id)
-  );
-  if (!pending.length) return msg('沒有需要轉移的已核准本機圖片');
-  if (!confirm('將 ' + pending.length + ' 張本機已核准圖片上傳至雲端？')) return;
-  syncOldButton.disabled = true;
-  let saved = 0;
-  const failed = [];
-  try {
-    for (const p of pending) {
-      cloudMessage('首次同步圖片：' + (saved + failed.length + 1) + '/' + pending.length);
-      try { await cloudApproveOne(p.id); saved++; }
-      catch (error) { failed.push(p.id); }
-    }
-    render();
-    alert('成功同步 ' + saved + ' 張；失敗 ' + failed.length + ' 張' +
-      (failed.length ? '：' + failed.slice(0,10).join('、') : '') + '。');
-  } finally {
-    syncOldButton.disabled = false;
-    cloudMessage('雲端圖片庫：' + cloudApprovedIds.size + ' 張已核准並同步');
-  }
-};
+const recommendationLink = document.createElement('a');
+recommendationLink.className = 'btn';
+recommendationLink.href = '/recommendation-list/';
+recommendationLink.textContent = '前往快速產品推薦清單';
+recommendationLink.style.textDecoration = 'none';
+$('batchBtn').before(recommendationLink);
 
 window.addEventListener('focus', () => {
   if (cloudReady && document.visibilityState === 'visible') {
