@@ -3787,6 +3787,52 @@
             });
         });
 
+        // Survey IDs (p001...) differ from approved photo IDs (P001...).
+        // Explicitly pair each survey product with its image-review counterpart.
+        const REVIEW_IMAGE_ID_BY_SURVEY_ID = {
+            'p001': 'P006', 'p002': 'P001', 'p003': 'P022', 'p004': 'P018', 'p005': 'P019', 'p006': 'P014', 'p007': 'P013',
+            'p008': 'P020', 'p009': 'P005', 'p010': 'P007', 'p011': 'P008', 'p012': 'P009', 'p013': 'P024', 'p014': 'P026',
+            'p015': 'P016', 'p016': 'P003', 'p017': 'P023', 'p018': 'P004', 'p019': 'P017', 'p020': 'P010', 'p021': 'P011',
+            'p022': 'P021', 'p023': 'P012', 'p024': 'P002', 'p025': 'P025', 'p026': 'P015', 'p027': 'P027', 'p028': 'P028',
+            'p029': 'P029', 'p030': 'P030', 'p031': 'P031', 'p032': 'P037', 'p033': 'P038', 'p034': 'P039', 'p035': 'P040',
+            'p036': 'P041', 'p037': 'P042', 'p038': 'P043', 'p039': 'P044', 'p040': 'P032', 'p041': 'P033', 'p042': 'P034',
+            'p043': 'P035', 'p044': 'P036', 'p045': 'P045', 'p046': 'P137', 'p047': 'P046', 'p048': 'P047', 'p049': 'P048',
+            'p050': 'P049', 'p051': 'P050', 'p052': 'P051', 'p053': 'P052', 'p054': 'P053', 'p055': 'P054', 'p056': 'P055',
+            'p057': 'P056', 'p058': 'P057', 'p059': 'P058', 'p060': 'P059', 'p061': 'P060', 'p062': 'P061', 'p063': 'P062',
+            'p064': 'P063', 'p065': 'P064', 'p066': 'P065', 'p067': 'P066', 'p068': 'P067', 'p069': 'P068', 'p070': 'P069',
+            'p071': 'P070', 'p072': 'P071', 'p073': 'P072', 'p074': 'P074', 'p075': 'P075', 'p076': 'P076', 'p077': 'P077',
+            'p078': 'P078', 'p079': 'P079', 'p080': 'P080', 'p081': 'P081', 'p082': 'P082', 'p083': 'P083', 'p084': 'P084',
+            'p085': 'P085', 'p086': 'P086', 'p087': 'P087', 'p088': 'P088', 'p089': 'P089', 'p090': 'P090', 'p091': 'P091',
+            'p092': 'P092', 'p093': 'P093', 'p094': 'P094', 'p095': 'P095', 'p096': 'P073', 'p097': 'P096', 'p098': 'P097',
+            'p099': 'P098', 'p100': 'P099', 'p101': 'P100', 'p102': 'P101', 'p103': 'P102', 'p104': 'P103', 'p105': 'P104',
+            'p106': 'P105', 'p107': 'P106', 'p108': 'P107', 'p109': 'P108', 'p110': 'P109', 'p111': 'P110', 'p112': 'P111',
+            'p113': 'P112', 'p114': 'P113', 'p115': 'P114', 'p116': 'P117', 'p117': 'P116', 'p118': 'P115', 'p119': 'P118',
+            'p120': 'P119', 'p121': 'P120', 'p122': 'P121', 'p123': 'P122', 'p124': 'P123', 'p125': 'P124', 'p126': 'P125',
+            'p127': 'P126', 'p128': 'P127', 'p129': 'P128', 'p130': 'P129', 'p131': 'P130', 'p132': 'P131', 'p133': 'P132',
+            'p134': 'P133', 'p135': 'P136', 'p136': 'P134', 'p137': 'P135', 'p138': 'P138', 'p139': 'P139',
+        };
+
+        async function loadApprovedRecommendationImages() {
+            const images = [...document.querySelectorAll('#products-list img[data-review-image-id]')];
+            if (!images.length) return;
+            try {
+                const response = await fetch('/api/product-images', {
+                    credentials: 'same-origin', cache: 'no-store'
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                const approved = new Set(Array.isArray(data.ids) ? data.ids : []);
+                for (const image of images) {
+                    const id = image.dataset.reviewImageId;
+                    if (image.isConnected && approved.has(id)) {
+                        image.src = '/api/product-images?id=' + encodeURIComponent(id);
+                    }
+                }
+            } catch {
+                // Keep the existing illustration if the photo library is unavailable.
+            }
+        }
+
         // --- STREAMING_CHUNK:Stage 4 Analysis & Product Generation ---
         function renderStage4() {
             renderRadarChart();
@@ -4084,6 +4130,13 @@
 
                                     </div>`
                                 }
+                                <img
+                                    data-review-image-id="${REVIEW_IMAGE_ID_BY_SURVEY_ID[p.id] || ''}"
+                                    alt="${p.name}"
+                                    class="absolute inset-0 w-full h-full object-cover hidden"
+                                    onload="this.classList.remove('hidden')"
+                                    onerror="this.remove()"
+                                >
 
                             </div>
 
@@ -4115,6 +4168,8 @@
 
 
             // ==========================================
+            loadApprovedRecommendationImages();
+
             // 10. 分享資料 維持「全部結果」
             // ==========================================
             window.currentRecProducts =
