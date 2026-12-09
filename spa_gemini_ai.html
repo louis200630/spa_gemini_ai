@@ -245,10 +245,6 @@
                 </div>
             </div>
 
-            <label class="flex items-start gap-3 rounded-xl bg-white/65 border border-slate-200 px-4 py-3 text-[13px] leading-relaxed text-slate-600 cursor-pointer">
-                <input type="checkbox" id="result-storage-consent" class="mt-1 w-5 h-5 shrink-0 accent-slate-800">
-                <span>我同意將完成的問卷結果匿名儲存於私有雲端，供問卷提供者查閱，不收集姓名、聯絡方式或填寫過程，並可向提供者申請刪除。</span>
-            </label>
             <!-- 下一步按鈕，移除懸浮動畫保持沉穩 -->
             <button id="btn-next-stage1" class="mt-4 w-full py-4 rounded-2xl bg-slate-800 text-white font-bold text-lg shadow-xl shadow-slate-800/20 hover:bg-slate-700 transition-colors">
                 下一步 ➔
@@ -387,8 +383,8 @@
             </button>
         </div>
         <div class="glass-panel px-6 py-4 rounded-[1.5rem] flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-            <p id="result-save-status" class="text-[13px] text-slate-600" role="status">問卷結果準備儲存…</p>
-            <button id="result-save-retry" type="button" hidden class="px-4 py-2 rounded-lg bg-slate-800 text-white font-bold text-[13px]">重新儲存結果</button>
+            <p id="result-save-status" class="text-[13px] text-slate-600" role="status"></p>
+            <button id="result-save-retry" type="button" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-bold text-[13px]">儲存結果至雲端</button>
         </div>
     </section>
     
@@ -405,8 +401,8 @@
             <h2 class="text-4xl md:text-5xl font-extrabold text-slate-800 tracking-wider mb-2">請直接去看醫生</h2>
             <p class="text-slate-500 text-lg font-medium mb-4">系統偵測到您的身體狀態可能需要專業醫療人員的立即協助。</p>
             
-            <p id="emergency-save-status" class="text-[13px] text-slate-600" role="status">提醒結果準備儲存…</p>
-            <button id="emergency-save-retry" type="button" hidden class="px-4 py-2 rounded-lg border border-slate-300 text-slate-800 font-bold text-[13px]">重新儲存結果</button>
+            <p id="emergency-save-status" class="text-[13px] text-slate-600" role="status"></p>
+            <button id="emergency-save-retry" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-800 font-bold text-[13px]">儲存結果至雲端</button>
             <button class="btn-restart px-8 py-4 mt-4 rounded-xl bg-slate-800 text-white font-bold text-lg shadow-lg hover:bg-slate-700 transition-colors w-full md:w-auto">
                 🔄 再測一次
             </button>
@@ -3481,20 +3477,12 @@
             
             if (newStage === 4) {
                 renderStage4();
-                saveCompletedResult('normal');
-            }
-            if (newStage === 5) {
-                saveCompletedResult('emergency');
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         // Stage 1 -> Stage 2 (or 5 for Emergency)
         document.getElementById('btn-next-stage1').addEventListener('click', () => {
-            if (!document.getElementById('result-storage-consent').checked) {
-                showToast('請先勾選問卷結果儲存同意。');
-                return;
-            }
             const totalScore = state.scores.head + state.scores.skin + state.scores.gut + state.scores.lower;
 
             // ===== 新增防護機制：若總分過低，直接導向緊急就醫畫面 =====
@@ -4341,7 +4329,7 @@
         }
 
 
-        // Save one immutable-in-practice snapshot at the moment the report is ready.
+        // Save a snapshot only when the user explicitly clicks the cloud-save button.
         // A retry reuses the same UUID; it never generates a second list entry.
         function buildCompletedSnapshot(kind) {
             if (!archiveSaveId) archiveSaveId = crypto.randomUUID();
@@ -4386,7 +4374,7 @@
             try {
                 archiveSaveBusy = true;
                 retry.hidden = true;
-                status.textContent = '正在自動備份完成的問卷結果…';
+                status.textContent = '正在儲存問卷結果…';
                 if (!archiveSnapshot) archiveSnapshot = buildCompletedSnapshot(kind);
                 const response = await fetch('/api/health-results', {
                     method: 'POST',
@@ -4404,6 +4392,7 @@
             } catch (error) {
                 if (sequence !== archiveSequence) return;
                 status.textContent = '結果尚未備份成功（' + (error.message || '連線失敗') + '），請重新儲存。';
+                retry.textContent = '重新儲存結果';
                 retry.hidden = false;
             } finally {
                 if (sequence === archiveSequence) archiveSaveBusy = false;
@@ -4426,7 +4415,6 @@
             state.goals = [];
             state.habits = [];
             state.track = null;
-            document.getElementById('result-storage-consent').checked = false;
             archiveSequence += 1;
             archiveSaveId = null;
             archiveSnapshot = null;
@@ -4437,7 +4425,9 @@
                 document.getElementById(id).textContent = '';
             }
             for (const id of ['result-save-retry', 'emergency-save-retry']) {
-                document.getElementById(id).hidden = true;
+                const saveButton = document.getElementById(id);
+                saveButton.hidden = false;
+                saveButton.textContent = '儲存結果至雲端';
             }
 
             window.currentRecProducts = [];
